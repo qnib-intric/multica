@@ -25,7 +25,7 @@ Constraints:
 
 **Non-Goals:**
 
-- HTTP/SSE transport or hosting the MCP endpoint in the Go backend (that would need its own auth model; out of scope).
+- SSE transport, OAuth, per-caller identity over HTTP, or hosting the MCP endpoint in the Go backend. The HTTP mode (D9) is for one trusted caller (e.g. an n8n instance in the same cluster) acting as one Multica identity.
 - Autopilots, agents CRUD, squads, skills, runtimes, workspace admin, deletes. (Candidates for a follow-up change once the core lands.)
 - MCP resources/prompts/sampling. Tools only.
 - Changing any existing command's output or flags.
@@ -67,6 +67,18 @@ Return the API's JSON object (as structured content plus a JSON text block for c
 ### D8: Workspace scope
 One workspace per server process, taken from the normal resolution. No per-call workspace override in v1 (avoids cross-workspace surprises; users can run two configured servers).
 
+### D9: Streamable HTTP mode for in-cluster callers
+Added after the stdio implementation: n8n's MCP Client Tool node speaks only Streamable HTTP (and deprecated SSE), so it cannot launch a stdio server.
+
+- `multica mcp serve --http <addr>` serves the same `*mcp.Server` (same tools, same single API client, same workspace) with the SDK's `mcp.NewStreamableHTTPHandler` at `/mcp`. Without `--http`, behaviour is unchanged (stdio).
+- **Inbound auth:** a shared bearer token from `MULTICA_MCP_HTTP_TOKEN` is required; `serve --http` refuses to start without it. Checked with the SDK's `auth.RequireBearerToken` and a constant-time comparison. An env var, not a flag, so the secret stays out of process listings and shell history (a Kubernetes Secret maps to it directly).
+- **Outbound identity:** unchanged resolution (`MULTICA_SERVER_URL`, `MULTICA_TOKEN`, `MULTICA_WORKSPACE_ID`). Every caller that holds the inbound token acts as that one Multica identity, so the intended deployment uses a dedicated member's PAT and keeps the endpoint cluster-internal.
+- **Stateless sessions** (`StreamableHTTPOptions.Stateless`): no tool needs server-to-client requests, so no per-session state accumulates and any replica can answer. `PropagateRequestCancellation` ties tool contexts to the HTTP request where the protocol version allows it.
+- `GET /healthz` returns 200 without auth and without calling Multica, for liveness/readiness probes.
+- SIGINT/SIGTERM shut the HTTP server down gracefully. Logs (one line with the listen address, plus SDK warnings) go to stderr.
+
+*Alternatives:* a stdio-to-HTTP proxy (`supergateway`, `mcp-proxy`) in the container: no code change, but one more component and weaker auth handling. OAuth / per-caller identity: needed for clients outside a trust boundary, out of scope here.
+
 ## Risks / Trade-offs
 
 - [App API is unversioned and moves fast] → Tools live in the same repo and release as the API, and tests pin request shapes; drift shows up in CI, not at users.
@@ -75,6 +87,8 @@ One workspace per server process, taken from the normal resolution. No per-call 
 - [Write tools invoked without human review] → Annotations allow harnesses to require approval; docs show how. No delete tools in v1.
 - [New dependency in `go.mod`] → Official SDK, single module; justified in PR description.
 - [Daemon task context] → `newAPIClient` already enforces `mat_` tokens inside daemon-managed runs; no special-casing.
+- [HTTP endpoint holds one Multica credential for every caller] → inbound bearer token required; docs recommend a dedicated member's PAT and a cluster-internal endpoint restricted to the caller (NetworkPolicy), not a tailnet or public exposure.
+- [HTTP mode widens upstream overlap with PR #9690] → keep it a small flag on the same command; mention the difference (typed tools in the binary vs a CLI-subprocess wrapper) in the PR.
 
 ## Migration Plan
 

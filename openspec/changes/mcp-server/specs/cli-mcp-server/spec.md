@@ -76,3 +76,29 @@ Tool calls SHALL use a context derived from the MCP request so that client cance
 #### Scenario: Client cancels a slow call
 - **WHEN** the client sends a cancellation for an in-flight tool call
 - **THEN** the HTTP request is cancelled and no result is sent for that call
+
+### Requirement: Streamable HTTP mode
+With `--http <addr>`, the command SHALL serve the same tools over MCP Streamable HTTP at `/mcp` on that address instead of stdio, with stateless sessions, using the same API client, workspace, and error mapping as stdio mode.
+
+#### Scenario: Client calls a tool over HTTP
+- **WHEN** an MCP client connects to `http://<addr>/mcp` with the configured bearer token and calls `tools/list` and then `issue_get`
+- **THEN** it receives the same tool catalogue and results as a stdio client
+
+#### Scenario: Health probe
+- **WHEN** a client sends `GET /healthz` without credentials
+- **THEN** the server answers 200 without calling the Multica API
+
+#### Scenario: Graceful shutdown
+- **WHEN** the process receives SIGINT or SIGTERM
+- **THEN** the HTTP server stops accepting requests and the command exits with status 0
+
+### Requirement: HTTP mode requires a bearer token
+In HTTP mode, every request to `/mcp` SHALL carry `Authorization: Bearer <token>` matching `MULTICA_MCP_HTTP_TOKEN`. The command SHALL refuse to start HTTP mode when `MULTICA_MCP_HTTP_TOKEN` is empty.
+
+#### Scenario: Missing or wrong token
+- **WHEN** a request to `/mcp` has no bearer token or a different one
+- **THEN** the server answers 401 and calls no tool
+
+#### Scenario: No token configured
+- **WHEN** `multica mcp serve --http :8080` starts with `MULTICA_MCP_HTTP_TOKEN` unset
+- **THEN** it exits non-zero before listening, with a message naming the variable

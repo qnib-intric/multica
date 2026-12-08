@@ -16,7 +16,7 @@ Context for the agent implementing this change. Read `proposal.md`, `design.md`,
 
 - The deployment this is first built for runs upstream release **v0.14.1, commit `49e38a0be816eccb2da9fe466aeda74e791cc410`** (reported by the server's `/health`). That commit is an ancestor of this fork's `main` (73 commits behind it when this was written).
 - Develop on a branch from that commit, so the first build matches the server. Rebase onto `upstream/main` before an upstream PR.
-- A downstream Nix configuration will build this fork from source at a pinned commit, `buildGoModule` with `subPackages = [ "cmd/multica" ]`, and register `multica mcp serve` as a stdio MCP server. Nothing in this repo needs to know about that. Just keep the command non-interactive and configurable entirely through the existing flags and env vars.
+- A downstream Nix configuration will build this fork from source at a pinned commit, `buildGoModule` with `subPackages = [ "cmd/multica" ]`, and register `multica mcp serve` as a stdio MCP server. That work is tracked in a handoff in the Nix configuration repository. Nothing in this repo needs to know about it. Just keep the command non-interactive and configurable entirely through the existing flags and env vars.
 
 ## Things to know about the code
 
@@ -51,7 +51,7 @@ Context for the agent implementing this change. Read `proposal.md`, `design.md`,
 ## Decisions already made with the user
 
 - Go, built into the CLI, in this fork. It should be usable by others, and the preferred end state is an upstream merge.
-- Stdio transport only. Use the official MCP Go SDK.
+- Stdio by default; Streamable HTTP via `--http` for in-cluster callers such as n8n (design D9), with a required bearer token. Use the official MCP Go SDK.
 - No delete tools in v1. Every write tool must carry annotations so clients can require approval. The downstream harness will make writes ask for approval.
 - Still open: whether autopilots and agent management belong in v1. Default: no, follow-up change.
 

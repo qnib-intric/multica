@@ -5,6 +5,7 @@ MCP-capable agent harnesses (Claude Code, OpenCode, Cursor, Claude Desktop, ...)
 ## What Changes
 
 - New subcommand `multica mcp serve`: a Model Context Protocol server over stdio (JSON-RPC on stdin/stdout), built into the existing `multica` binary.
+- `multica mcp serve --http <addr>`: the same server over MCP Streamable HTTP at `/mcp`, for callers that cannot launch a local process (e.g. n8n in the same cluster). Requires a bearer token from `MULTICA_MCP_HTTP_TOKEN`; `/healthz` for probes.
 - Authentication and target selection reuse the CLI's existing resolution (`--server-url`/`MULTICA_SERVER_URL`/config, token from `multica login`/`MULTICA_TOKEN`, `--workspace-id`/`MULTICA_WORKSPACE_ID`/config, `--profile`). No new credential type.
 - A first tool set covering issues and comments (list, search, get, create, update, set status, assign, comment list/add), issue runs (list, messages), and lookups needed to use them (projects, agents, workspace members).
 - Every tool carries MCP annotations (`readOnlyHint`, `destructiveHint`, `idempotentHint`) so harnesses can gate writes.

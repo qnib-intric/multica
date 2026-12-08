@@ -42,3 +42,12 @@
 - [ ] 5.2 Manual smoke test against a real instance (see HANDOFF.md) with an MCP client: list tools, get an issue, add a comment
 - [ ] 5.3 Fork release (optional): tag on the fork and let `.goreleaser.yml` build binaries
 - [ ] 5.4 Upstream PR per CONTRIBUTING.md template (Problem, Goal, Proposal, Alternatives); re-read the "Public Repository Writing" section of AGENTS.md before pushing
+
+## 6. Streamable HTTP mode (added after the stdio implementation; see design D9)
+
+- [x] 6.1 `--http <addr>` flag on `mcp serve`; stdio stays the default
+- [x] 6.2 `mcp.NewStreamableHTTPHandler` at `/mcp`, stateless, `PropagateRequestCancellation`; `GET /healthz` unauthenticated
+- [x] 6.3 Inbound bearer token from `MULTICA_MCP_HTTP_TOKEN` via `auth.RequireBearerToken` with constant-time comparison; refuse to start without it
+- [x] 6.4 Graceful shutdown on SIGINT/SIGTERM; listen address logged to stderr
+- [x] 6.5 Tests: 401 without/with wrong token, authorized client lists tools and calls one, `/healthz`, startup refusal without a token, shutdown on context cancel
+- [x] 6.6 Docs: HTTP mode paragraph in the CLI page's MCP section (all locales), with the dedicated-account and cluster-internal recommendation
