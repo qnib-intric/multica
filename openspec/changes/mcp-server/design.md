@@ -30,6 +30,14 @@ Constraints:
 - MCP resources/prompts/sampling. Tools only.
 - Changing any existing command's output or flags.
 
+## Related servers
+
+Checked 2026-12-08: a separate remote MCP server for Multica already exists outside this repository. It doesn't replace `multica mcp serve`:
+
+- **Scope:** it serves one feature-request intake flow. The workspace, project and triage agent are fixed in its config. It has six tools: a usage guide, create ticket, get ticket, list my tickets, find similar, and add comment. There's no general issue, project, agent or member access.
+- **Transport and auth:** it runs over streamable HTTP. Each caller signs in with an OAuth access token from an external identity provider, and access is limited by allowlists of emails, organisations and optionally client IDs. Calls to Multica use one shared service token, and tickets are tied to the caller by verified email.
+- **Consequence:** an MCP client can use it only if it completes that provider's OAuth flow and the caller is on its allowlists. Even then, the client gets only the intake tools. For general agent work in the user's own workspace with their own Multica login, this change (stdio, in the CLI binary, the CLI's own credentials, the D6 tool set) remains the right fit. The two can run side by side. Nothing here depends on the other server or needs to match it.
+
 ## Decisions
 
 ### D1: Subcommand of the existing CLI, not a separate binary
