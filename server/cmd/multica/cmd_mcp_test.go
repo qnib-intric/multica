@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -599,5 +600,132 @@ func TestMCPServeFailsBeforeServingWithoutAToken(t *testing.T) {
 	}
 	if reqs := api.recorded(); len(reqs) != 0 {
 		t.Errorf("no request should be sent, got %+v", reqs)
+	}
+}
+
+const mcpTestHTTPToken = "test-http-token"
+
+type bearerRoundTripper struct{ token string }
+
+func (b bearerRoundTripper) RoundTrip(r *http.Request) (*http.Response, error) {
+	r = r.Clone(r.Context())
+	r.Header.Set("Authorization", "Bearer "+b.token)
+	return http.DefaultTransport.RoundTrip(r)
+}
+
+func newMCPHTTPTestServer(t *testing.T, api *mcpFakeAPI) *httptest.Server {
+	t.Helper()
+	srv := httptest.NewServer(newMCPHTTPHandler(newMCPServer(api.client()), mcpTestHTTPToken))
+	t.Cleanup(srv.Close)
+	return srv
+}
+
+func TestMCPHTTPRejectsRequestsWithoutTheBearerToken(t *testing.T) {
+	api := newMCPFakeAPI(t)
+	srv := newMCPHTTPTestServer(t, api)
+	initialize := `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"test","version":"0"}}}`
+	for name, header := range map[string]string{"missing": "", "wrong": "Bearer not-the-token"} {
+		t.Run(name, func(t *testing.T) {
+			req, _ := http.NewRequest(http.MethodPost, srv.URL+"/mcp", strings.NewReader(initialize))
+			req.Header.Set("Content-Type", "application/json")
+			req.Header.Set("Accept", "application/json, text/event-stream")
+			if header != "" {
+				req.Header.Set("Authorization", header)
+			}
+			resp, err := http.DefaultClient.Do(req)
+			if err != nil {
+				t.Fatal(err)
+			}
+			resp.Body.Close()
+			if resp.StatusCode != http.StatusUnauthorized {
+				t.Fatalf("status = %d, want 401", resp.StatusCode)
+			}
+		})
+	}
+	if reqs := api.recorded(); len(reqs) != 0 {
+		t.Errorf("an unauthorized request reached the Multica API: %+v", reqs)
+	}
+}
+
+func TestMCPHTTPServesToolsToAnAuthorizedClient(t *testing.T) {
+	t.Setenv("LC_ALL", "en_US.UTF-8")
+	api := newMCPFakeAPI(t)
+	srv := newMCPHTTPTestServer(t, api)
+
+	transport := &mcp.StreamableClientTransport{
+		Endpoint:   srv.URL + "/mcp",
+		HTTPClient: &http.Client{Transport: bearerRoundTripper{mcpTestHTTPToken}},
+	}
+	cs, err := mcp.NewClient(&mcp.Implementation{Name: "test", Version: "0"}, nil).Connect(context.Background(), transport, nil)
+	if err != nil {
+		t.Fatalf("connect: %v", err)
+	}
+	t.Cleanup(func() { _ = cs.Close() })
+
+	list, err := cs.ListTools(context.Background(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(list.Tools) != 14 {
+		t.Errorf("tools = %d, want the 14 stdio tools", len(list.Tools))
+	}
+	if _, res := callMCPTool(t, cs, "issue_get", map[string]any{"issue": "MUL-404"}); !res.IsError {
+		t.Error("unknown issue should be a tool error over HTTP too")
+	}
+	out, res := callMCPTool(t, cs, "issue_get", map[string]any{"issue": "MUL-1"})
+	if res.IsError || out["identifier"] != "MUL-1" {
+		t.Fatalf("issue_get over HTTP = %v", out)
+	}
+}
+
+func TestMCPHTTPHealthzNeedsNoTokenAndNoAPICall(t *testing.T) {
+	api := newMCPFakeAPI(t)
+	srv := newMCPHTTPTestServer(t, api)
+	resp, err := http.Get(srv.URL + "/healthz")
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("status = %d, want 200", resp.StatusCode)
+	}
+	if reqs := api.recorded(); len(reqs) != 0 {
+		t.Errorf("/healthz called the Multica API: %+v", reqs)
+	}
+}
+
+func TestMCPServeHTTPRefusesToStartWithoutAToken(t *testing.T) {
+	api := newMCPFakeAPI(t)
+	setCLITestServerEnv(t, api.srv.URL)
+	t.Setenv(mcpHTTPTokenEnv, "")
+	cmd := &cobra.Command{Use: "serve"}
+	cmd.Flags().String("http", "", "")
+	_ = cmd.Flags().Set("http", "127.0.0.1:0")
+
+	err := runMCPServe(cmd, nil)
+	if err == nil || !strings.Contains(err.Error(), mcpHTTPTokenEnv) {
+		t.Fatalf("err = %v, want it to name %s", err, mcpHTTPTokenEnv)
+	}
+	if reqs := api.recorded(); len(reqs) != 0 {
+		t.Errorf("no request should be sent, got %+v", reqs)
+	}
+}
+
+func TestServeMCPHTTPShutsDownWhenTheContextEnds(t *testing.T) {
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan error, 1)
+	go func() { done <- serveMCPHTTP(ctx, listener, http.NotFoundHandler()) }()
+	cancel()
+	select {
+	case err := <-done:
+		if err != nil {
+			t.Fatalf("serveMCPHTTP = %v, want nil after shutdown", err)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("server did not shut down")
 	}
 }
