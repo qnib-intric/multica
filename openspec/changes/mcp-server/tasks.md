@@ -34,7 +34,7 @@
 - [x] 4.1 Annotations on every tool (`readOnlyHint`, `destructiveHint: false`, `idempotentHint` where true); test that no tool is missing annotations
 - [x] 4.2 Error mapping: `HTTPError`/network/resolver errors → `isError: true` with `cli.FormatError(err, false)`; test that the server keeps serving after an error
 - [x] 4.3 Cancellation: tool contexts derive from the request context; test with a blocking httptest handler
-- [ ] 4.4 `go vet ./cmd/multica`, `make test` (or the narrowest Go test run first: `cd server && go test ./cmd/multica -run MCP`)
+- [x] 4.4 `go vet ./cmd/multica`, `make test` (or the narrowest Go test run first: `cd server && go test ./cmd/multica -run MCP`) (2026-12-08: `make test` passed with -race on the branch head, 94 packages, environment started with `make up C=api`)
 
 ## 5. Docs and delivery
 
