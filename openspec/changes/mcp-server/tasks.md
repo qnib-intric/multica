@@ -40,7 +40,7 @@
 
 - [x] 5.1 Docs: `rg -n "multica (issue|login)" apps/docs/content/docs` to find the CLI page; add an "MCP server" section with client config examples (stdio command `multica`, args `["mcp","serve"]`), and update every locale sibling
 - [x] 5.2 Manual smoke test against a real instance (see HANDOFF.md) with an MCP client: list tools, get an issue, add a comment (2026-12-08: runs locally in opencode from the fork build; tools listed, issue_list and issue_get verified against the real instance; issue_comment_add was not exercised from this session)
-- [ ] 5.3 Fork release (optional): tag on the fork and let `.goreleaser.yml` build binaries (fork release set up: .goreleaser.fork.yml + .github/workflows/fork-cli-release.yml on `v*.*.*-mcp*` tags; upstream release.yml excludes `-mcp` tags; snapshot build verified locally; first tag not pushed yet)
+- [x] 5.3 Fork release (optional): tag on the fork and let `.goreleaser.yml` build binaries (done: v0.14.1-mcp.1 released by fork-cli-release.yml on qnib-intric/multica, 6 archives + checksums, darwin-arm64 binary verified)
 - [ ] 5.4 Upstream PR per CONTRIBUTING.md template (Problem, Goal, Proposal, Alternatives); re-read the "Public Repository Writing" section of AGENTS.md before pushing
 
 ## 6. Streamable HTTP mode (added after the stdio implementation; see design D9)
