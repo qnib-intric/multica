@@ -605,7 +605,7 @@ Migração da análise em CSV: substitua `--attachment a,b` por `--attachment a 
 | `setup` | `cloud` (padrão), `self-host` | Salvar o endereço do servidor, concluir login e iniciar o daemon | `self-host`: `--server-url`, `--app-url`, `--port`, `--frontend-port` |
 | `attachment` | `download <attachment-id>`, `upload <path>` | Baixar ou enviar anexos | `download`: `--output-dir`; `upload`: `--task` |
 | `config` | `show`, `set <key> <value>` | Ver ou editar a configuração local do perfil atual | Precedência: flags de linha de comando > variáveis de ambiente > `config.json` > padrões internos; defina string vazia para limpar um valor |
-| `mcp` | `serve` | Executar um servidor MCP via stdio; veja [Servidor MCP](#mcp-server) | Apenas flags globais; um espaço de trabalho por processo |
+| `mcp` | `serve` | Executar um servidor MCP via stdio; veja [Servidor MCP](#mcp-server) | `--http <addr>` (Streamable HTTP em `/mcp`; exige `MULTICA_MCP_HTTP_TOKEN`); um espaço de trabalho por processo |
 | `update` | — | Atualizar a CLI para a versão mais recente | |
 | `version` | — | Imprimir informações de versão | `--output` (`text` ou `json`) |
 
@@ -640,6 +640,12 @@ No Claude Code: `claude mcp add multica -- multica mcp serve`.
 | Escrita | `issue_create`, `issue_update`, `issue_set_status`, `issue_assign`, `issue_comment_add` |
 
 As ferramentas aceitam chaves de tarefa como `MUL-123` e os mesmos nomes de responsável que a CLI. As ferramentas de leitura são anotadas como somente leitura e as de escrita como não destrutivas, então seu cliente pode pedir aprovação só para escritas; nenhuma ferramenta exclui dados. Atribuir uma tarefa a um agente inicia uma execução, como no app.
+
+#### Modo HTTP [#mcp-http]
+
+Para um cliente que não consegue iniciar um processo local, como o nó MCP Client Tool do n8n, `multica mcp serve --http :8080` oferece as mesmas ferramentas via Streamable HTTP em `http://<host>:8080/mcp`. Defina `MULTICA_MCP_HTTP_TOKEN` com um segredo; os clientes precisam enviá-lo como `Authorization: Bearer <token>`, e o comando se recusa a iniciar sem ele. `GET /healthz` responde sem token, para probes de liveness e readiness.
+
+Todo chamador com esse token age como a única identidade do Multica configurada no processo (`MULTICA_SERVER_URL`, `MULTICA_TOKEN`, `MULTICA_WORKSPACE_ID`). Use o token de acesso pessoal de um membro dedicado em vez do seu, para que as mudanças sejam atribuídas a esse membro e possam ser revogadas separadamente, e deixe o endpoint acessível apenas aos clientes que precisam dele.
 
 ## Próximos passos
 

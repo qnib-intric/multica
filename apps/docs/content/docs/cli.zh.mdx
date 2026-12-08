@@ -597,7 +597,7 @@ CLI 配置文件包含可代表你访问 Multica 的令牌。不要提交到仓�
 | `setup` | `cloud`（默认）、`self-host` | 保存服务地址、完成登录并启动守护进程 | `self-host`：`--server-url`、`--app-url`、`--port`、`--frontend-port` |
 | `attachment` | `download <attachment-id>`、`upload <path>` | 下载或上传附件 | `download`：`--output-dir`；`upload`：`--task` |
 | `config` | `show`、`set <key> <value>` | 查看或修改当前 profile 的本地配置 | 优先级：命令行 flag > 环境变量 > `config.json` > 内置默认；设为空串可清除 |
-| `mcp` | `serve` | 通过 stdio 运行 MCP server；见 [MCP server](#mcp-server) | 只使用全局 flag；每个进程服务一个工作区 |
+| `mcp` | `serve` | 通过 stdio 运行 MCP server；见 [MCP server](#mcp-server) | `--http <addr>`（在 `/mcp` 提供 Streamable HTTP；需要 `MULTICA_MCP_HTTP_TOKEN`）；每个进程服务一个工作区 |
 | `update` | — | 更新 CLI 到最新版本 | |
 | `version` | — | 查看版本信息 | `--output`（`text` 或 `json`） |
 
@@ -632,6 +632,12 @@ CLI 配置文件包含可代表你访问 Multica 的令牌。不要提交到仓�
 | 写入 | `issue_create`, `issue_update`, `issue_set_status`, `issue_assign`, `issue_comment_add` |
 
 工具接受 `MUL-123` 这样的任务编号，指派对象接受与 CLI 相同的名称。读取工具标注为只读，写入工具标注为非破坏性，客户端可以只对写入要求确认；没有工具会删除数据。把任务指派给智能体会启动一次执行，和在应用里一样。
+
+#### HTTP 模式 [#mcp-http]
+
+对于无法启动本地进程的客户端（例如 n8n 的 MCP Client Tool 节点），`multica mcp serve --http :8080` 会在 `http://<host>:8080/mcp` 通过 Streamable HTTP 提供同样的工具。把 `MULTICA_MCP_HTTP_TOKEN` 设为一个密钥；客户端必须以 `Authorization: Bearer <token>` 发送它，未设置时命令拒绝启动。`GET /healthz` 无需 token 即可应答，供存活和就绪探针使用。
+
+持有该 token 的每个调用方都以这个进程配置的同一个 Multica 身份执行操作（`MULTICA_SERVER_URL`、`MULTICA_TOKEN`、`MULTICA_WORKSPACE_ID`）。请给它一个专用成员的个人访问令牌，而不是你自己的，这样它做出的变更归属于该成员，也能单独撤销；并且只让确实需要的客户端访问这个端点。
 
 ## 接下来
 

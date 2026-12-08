@@ -605,7 +605,7 @@ Migration depuis l'ancien découpage CSV : remplacez `--attachment a,b` par `--a
 | `setup` | `cloud` (par défaut), `self-host` | Enregistrer l'adresse du serveur, finaliser la connexion et démarrer le daemon | `self-host` : `--server-url`, `--app-url`, `--port`, `--frontend-port` |
 | `attachment` | `download <attachment-id>`, `upload <path>` | Télécharger ou envoyer des pièces jointes | `download` : `--output-dir` ; `upload` : `--task` |
 | `config` | `show`, `set <key> <value>` | Consulter ou modifier la configuration locale du profil actuel | Priorité : options de ligne de commande > variables d'environnement > `config.json` > valeurs par défaut intégrées ; définissez une chaîne vide pour effacer une valeur |
-| `mcp` | `serve` | Lancer un serveur MCP via stdio ; voir [Serveur MCP](#mcp-server) | Options globales uniquement ; un espace de travail par processus |
+| `mcp` | `serve` | Lancer un serveur MCP via stdio ; voir [Serveur MCP](#mcp-server) | `--http <addr>` (Streamable HTTP sur `/mcp` ; nécessite `MULTICA_MCP_HTTP_TOKEN`) ; un espace de travail par processus |
 | `update` | — | Mettre à jour le CLI vers la dernière version | |
 | `version` | — | Afficher les informations de version | `--output` (`text` ou `json`) |
 
@@ -640,6 +640,12 @@ Dans Claude Code : `claude mcp add multica -- multica mcp serve`.
 | Écriture | `issue_create`, `issue_update`, `issue_set_status`, `issue_assign`, `issue_comment_add` |
 
 Les outils acceptent les clés de tâche comme `MUL-123` et les mêmes noms d'assigné que le CLI. Les outils de lecture sont annotés en lecture seule et les outils d'écriture comme non destructifs : votre client peut donc demander une approbation pour les écritures uniquement. Aucun outil ne supprime de données. Assigner une tâche à un agent lance une exécution, comme dans l'application.
+
+#### Mode HTTP [#mcp-http]
+
+Pour un client qui ne peut pas lancer de processus local, comme le nœud MCP Client Tool de n8n, `multica mcp serve --http :8080` expose les mêmes outils en Streamable HTTP sur `http://<host>:8080/mcp`. Définissez `MULTICA_MCP_HTTP_TOKEN` avec un secret ; les clients doivent l'envoyer sous la forme `Authorization: Bearer <token>`, et la commande refuse de démarrer sans lui. `GET /healthz` répond sans jeton, pour les sondes de liveness et de readiness.
+
+Tout appelant qui détient ce jeton agit sous l'unique identité Multica configurée pour le processus (`MULTICA_SERVER_URL`, `MULTICA_TOKEN`, `MULTICA_WORKSPACE_ID`). Donnez-lui le jeton d'accès personnel d'un membre dédié plutôt que le vôtre, pour que ses modifications soient attribuées à ce membre et puissent être révoquées séparément, et rendez le point de terminaison accessible uniquement aux clients qui en ont besoin.
 
 ## Étapes suivantes
 

@@ -614,7 +614,7 @@ Migration from CSV parsing: replace `--attachment a,b` with `--attachment a --at
 | `setup` | `cloud` (default), `self-host` | Save the server address, complete sign-in, and start the daemon | `self-host`: `--server-url`, `--app-url`, `--port`, `--frontend-port` |
 | `attachment` | `download <attachment-id>`, `upload <path>` | Download or upload attachments | `download`: `--output-dir`; `upload`: `--task` |
 | `config` | `show`, `set <key> <value>` | View or edit the current profile's local configuration | Precedence: command-line flags > environment variables > `config.json` > built-in defaults; set an empty string to clear a value |
-| `mcp` | `serve` | Run an MCP server over stdio; see [MCP server](#mcp-server) | Global flags only; one workspace per process |
+| `mcp` | `serve` | Run an MCP server over stdio; see [MCP server](#mcp-server) | `--http <addr>` (Streamable HTTP at `/mcp`; needs `MULTICA_MCP_HTTP_TOKEN`); one workspace per process |
 | `update` | — | Update the CLI to the latest version | |
 | `version` | — | Print version information | `--output` (`text` or `json`) |
 
@@ -649,6 +649,12 @@ In Claude Code: `claude mcp add multica -- multica mcp serve`.
 | Write | `issue_create`, `issue_update`, `issue_set_status`, `issue_assign`, `issue_comment_add` |
 
 Tools accept issue keys like `MUL-123` and the same assignee names as the CLI. Read tools are annotated read-only and write tools non-destructive, so your client can ask for approval on writes only; no tool deletes anything. Assigning an issue to an agent starts a run, as it does in the app.
+
+#### HTTP mode [#mcp-http]
+
+For a client that cannot start a local process, such as n8n's MCP Client Tool node, `multica mcp serve --http :8080` serves the same tools over Streamable HTTP at `http://<host>:8080/mcp`. Set `MULTICA_MCP_HTTP_TOKEN` to a secret; clients must send it as `Authorization: Bearer <token>`, and the command refuses to start without it. `GET /healthz` answers without a token, for liveness and readiness probes.
+
+Every caller with that token acts as the one Multica identity the process is configured with (`MULTICA_SERVER_URL`, `MULTICA_TOKEN`, `MULTICA_WORKSPACE_ID`). Give it a personal access token of a dedicated member rather than your own, so its changes are attributed to that member and can be revoked on their own, and keep the endpoint reachable only by the clients that need it.
 
 ## Next steps
 
