@@ -440,6 +440,7 @@ multica autopilot trigger-update <autopilot-id> <trigger-id> --clear-event-filte
 | `user profile` | View or update the current user's profile |
 | `auth`, `login`, `setup` | Log in, check auth status, and initialize a connection |
 | `config` | View or edit the current CLI profile's local configuration |
+| `mcp serve` | Serve Multica to MCP clients such as Claude Code or Cursor over stdio; see [MCP server](#mcp-server) |
 | `update`, `version` | Update the CLI or print the version |
 
 `multica chat` reads **the external chat session an agent is currently handling**; it is mainly for agents in chat integrations, not a general command for browsing arbitrary workspace conversations.
@@ -613,6 +614,7 @@ Migration from CSV parsing: replace `--attachment a,b` with `--attachment a --at
 | `setup` | `cloud` (default), `self-host` | Save the server address, complete sign-in, and start the daemon | `self-host`: `--server-url`, `--app-url`, `--port`, `--frontend-port` |
 | `attachment` | `download <attachment-id>`, `upload <path>` | Download or upload attachments | `download`: `--output-dir`; `upload`: `--task` |
 | `config` | `show`, `set <key> <value>` | View or edit the current profile's local configuration | Precedence: command-line flags > environment variables > `config.json` > built-in defaults; set an empty string to clear a value |
+| `mcp` | `serve` | Run an MCP server over stdio; see [MCP server](#mcp-server) | Global flags only; one workspace per process |
 | `update` | — | Update the CLI to the latest version | |
 | `version` | — | Print version information | `--output` (`text` or `json`) |
 
@@ -621,6 +623,32 @@ Migration from CSV parsing: replace `--attachment a,b` with `--attachment a --at
 If most of your work already happens inside Codex, Claude Code, or Cursor, you can operate Multica from there instead of switching to a terminal. The [Multica CLI skill](https://github.com/multica-ai/multica-cli) teaches those agents to drive the commands on this page safely: reading issues and comment threads without burning tokens, writing comments through a file, and handling the side effects that mentions, status changes, and assignments carry.
 
 It runs entirely through your authenticated CLI and grants no access of its own — permissions still come from your login, selected profile, and workspace. It requires CLI v0.4.26 or newer. The repository README covers installation for the Claude Code plugin marketplace, the Codex skill installer, Cursor, and any other tool that loads Markdown instructions.
+
+### MCP server [#mcp-server]
+
+`multica mcp serve` runs a [Model Context Protocol](https://modelcontextprotocol.io) server over stdio, so MCP clients such as Claude Code, Cursor, or Claude Desktop can call Multica as tools instead of running commands. It uses the same login, profile, server address, and workspace as every other command and grants no access of its own. One process serves one workspace; to reach several, configure one server per workspace with `--workspace-id` or `--profile`.
+
+Register it as a stdio server with the command `multica` and the arguments `["mcp", "serve"]`:
+
+```json
+{
+  "mcpServers": {
+    "multica": {
+      "command": "multica",
+      "args": ["mcp", "serve"]
+    }
+  }
+}
+```
+
+In Claude Code: `claude mcp add multica -- multica mcp serve`.
+
+| Kind | Tools |
+| --- | --- |
+| Read | `issue_list`, `issue_search`, `issue_get`, `issue_comment_list`, `issue_run_list`, `issue_run_messages`, `project_list`, `agent_list`, `member_list` |
+| Write | `issue_create`, `issue_update`, `issue_set_status`, `issue_assign`, `issue_comment_add` |
+
+Tools accept issue keys like `MUL-123` and the same assignee names as the CLI. Read tools are annotated read-only and write tools non-destructive, so your client can ask for approval on writes only; no tool deletes anything. Assigning an issue to an agent starts a run, as it does in the app.
 
 ## Next steps
 

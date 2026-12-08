@@ -431,6 +431,7 @@ multica autopilot trigger-update <autopilot-id> <trigger-id> --clear-event-filte
 | `user profile` | Consulter ou mettre à jour le profil de l'utilisateur actuel |
 | `auth`, `login`, `setup` | Se connecter, vérifier l'état de l'authentification et initialiser une connexion |
 | `config` | Consulter ou modifier la configuration locale du profil CLI actuel |
+| `mcp serve` | Exposer Multica aux clients MCP comme Claude Code ou Cursor via stdio ; voir [Serveur MCP](#mcp-server) |
 | `update`, `version` | Mettre à jour le CLI ou afficher la version |
 
 `multica chat` lit **la session de messagerie externe qu'un agent traite actuellement** ; elle sert surtout aux agents des intégrations de messagerie et n'est pas une commande générale pour parcourir n'importe quelle discussion de l'espace de travail.
@@ -604,6 +605,7 @@ Migration depuis l'ancien découpage CSV : remplacez `--attachment a,b` par `--a
 | `setup` | `cloud` (par défaut), `self-host` | Enregistrer l'adresse du serveur, finaliser la connexion et démarrer le daemon | `self-host` : `--server-url`, `--app-url`, `--port`, `--frontend-port` |
 | `attachment` | `download <attachment-id>`, `upload <path>` | Télécharger ou envoyer des pièces jointes | `download` : `--output-dir` ; `upload` : `--task` |
 | `config` | `show`, `set <key> <value>` | Consulter ou modifier la configuration locale du profil actuel | Priorité : options de ligne de commande > variables d'environnement > `config.json` > valeurs par défaut intégrées ; définissez une chaîne vide pour effacer une valeur |
+| `mcp` | `serve` | Lancer un serveur MCP via stdio ; voir [Serveur MCP](#mcp-server) | Options globales uniquement ; un espace de travail par processus |
 | `update` | — | Mettre à jour le CLI vers la dernière version | |
 | `version` | — | Afficher les informations de version | `--output` (`text` ou `json`) |
 
@@ -612,6 +614,32 @@ Migration depuis l'ancien découpage CSV : remplacez `--attachment a,b` par `--a
 Si l'essentiel de votre travail se passe déjà dans Codex, Claude Code ou Cursor, vous pouvez piloter Multica depuis ces outils au lieu de basculer vers un terminal. Le [skill Multica CLI](https://github.com/multica-ai/multica-cli) apprend à ces agents à utiliser les commandes de cette page en toute sécurité : lire les tâches et les fils de commentaires sans gaspiller de tokens, écrire les commentaires via un fichier, et gérer les effets de bord qu'entraînent les mentions, les changements de statut et les assignations.
 
 Il passe entièrement par votre CLI authentifié et n'accorde aucun accès qui lui soit propre : les permissions proviennent toujours de votre connexion, du profil sélectionné et de l'espace de travail. Il nécessite le CLI v0.4.26 ou ultérieur. Le README du dépôt explique l'installation via la marketplace de plugins de Claude Code, l'installateur de skills de Codex, Cursor et tout autre outil qui charge des instructions Markdown.
+
+### Serveur MCP [#mcp-server]
+
+`multica mcp serve` lance un serveur [Model Context Protocol](https://modelcontextprotocol.io) via stdio, pour que des clients MCP comme Claude Code, Cursor ou Claude Desktop appellent Multica sous forme d'outils au lieu d'exécuter des commandes. Il utilise la même connexion, le même profil, la même adresse de serveur et le même espace de travail que les autres commandes, et n'accorde aucun accès qui lui soit propre. Un processus sert un seul espace de travail ; pour en atteindre plusieurs, configurez un serveur par espace de travail avec `--workspace-id` ou `--profile`.
+
+Enregistrez-le comme serveur stdio avec la commande `multica` et les arguments `["mcp", "serve"]` :
+
+```json
+{
+  "mcpServers": {
+    "multica": {
+      "command": "multica",
+      "args": ["mcp", "serve"]
+    }
+  }
+}
+```
+
+Dans Claude Code : `claude mcp add multica -- multica mcp serve`.
+
+| Type | Outils |
+| --- | --- |
+| Lecture | `issue_list`, `issue_search`, `issue_get`, `issue_comment_list`, `issue_run_list`, `issue_run_messages`, `project_list`, `agent_list`, `member_list` |
+| Écriture | `issue_create`, `issue_update`, `issue_set_status`, `issue_assign`, `issue_comment_add` |
+
+Les outils acceptent les clés de tâche comme `MUL-123` et les mêmes noms d'assigné que le CLI. Les outils de lecture sont annotés en lecture seule et les outils d'écriture comme non destructifs : votre client peut donc demander une approbation pour les écritures uniquement. Aucun outil ne supprime de données. Assigner une tâche à un agent lance une exécution, comme dans l'application.
 
 ## Étapes suivantes
 

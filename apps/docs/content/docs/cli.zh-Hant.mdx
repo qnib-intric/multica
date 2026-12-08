@@ -422,6 +422,7 @@ multica autopilot trigger-update <autopilot-id> <trigger-id> --clear-event-filte
 | `user profile` | 檢視或更新當前使用者資料 |
 | `auth`、`login`、`setup` | 登入、檢視認證狀態和初始化連線 |
 | `config` | 檢視或修改當前 CLI profile 的本地配置 |
+| `mcp serve` | 透過 stdio 向 Claude Code、Cursor 等 MCP 客戶端提供 Multica；見 [MCP server](#mcp-server) |
 | `update`、`version` | 更新 CLI 或檢視版本 |
 
 `multica chat` 讀取的是**AI 代理當前正在處理的外部聊天會話**，主要供聊天整合中的 AI 代理使用，不能用來瀏覽任意工作區對話。
@@ -587,6 +588,7 @@ CLI 配置檔案包含可代表你訪問 Multica 的令牌。不要提交到倉�
 | `setup` | `cloud`（預設）、`self-host` | 儲存服務地址、完成登入並啟動守護程序 | `self-host`：`--server-url`、`--app-url`、`--port`、`--frontend-port` |
 | `attachment` | `download <attachment-id>`、`upload <path>` | 下載或上傳附件 | `download`：`--output-dir`；`upload`：`--task` |
 | `config` | `show`、`set <key> <value>` | 檢視或修改當前 profile 的本地配置 | 優先順序：命令列 flag > 環境變數 > `config.json` > 內建預設；設為空串可清除 |
+| `mcp` | `serve` | 透過 stdio 執行 MCP server；見 [MCP server](#mcp-server) | 只使用全域 flag；每個程序服務一個工作區 |
 | `update` | — | 更新 CLI 到最新版本 | |
 | `version` | — | 檢視版本資訊 | `--output`（`text` 或 `json`） |
 
@@ -595,6 +597,32 @@ CLI 配置檔案包含可代表你訪問 Multica 的令牌。不要提交到倉�
 如果你的工作大多發生在 Codex、Claude Code 或 Cursor 裡，可以直接在那裡操作 Multica，不必切回終端。[Multica CLI skill](https://github.com/multica-ai/multica-cli) 會教這些 AI 代理安全地使用本頁的命令：讀任務和評論執行緒時少耗 token、透過檔案寫評論，以及正確處理 mention、狀態變更和指派帶來的副作用。
 
 它完全透過你已認證的 CLI 執行，本身不授予任何權限，權限仍然只來自你的登入、所選 profile 和工作區。要求 CLI 版本不低於 v0.4.26。該倉庫的 README 說明了 Claude Code 外掛市場、Codex skill 安裝器、Cursor 以及其他任何載入 Markdown 指令的工具的安裝方式。
+
+### MCP server [#mcp-server]
+
+`multica mcp serve` 透過 stdio 執行一個 [Model Context Protocol](https://modelcontextprotocol.io) server，讓 Claude Code、Cursor、Claude Desktop 等 MCP 客戶端以工具的形式直接呼叫 Multica，不必執行命令。它和其他命令使用同一份登入、profile、伺服器位址和工作區，本身不授予任何權限。一個程序只服務一個工作區；要存取多個工作區，用 `--workspace-id` 或 `--profile` 為每個工作區各設定一個 server。
+
+把它註冊為 stdio server，命令是 `multica`，參數是 `["mcp", "serve"]`：
+
+```json
+{
+  "mcpServers": {
+    "multica": {
+      "command": "multica",
+      "args": ["mcp", "serve"]
+    }
+  }
+}
+```
+
+在 Claude Code 裡：`claude mcp add multica -- multica mcp serve`。
+
+| 類型 | 工具 |
+| --- | --- |
+| 讀取 | `issue_list`, `issue_search`, `issue_get`, `issue_comment_list`, `issue_run_list`, `issue_run_messages`, `project_list`, `agent_list`, `member_list` |
+| 寫入 | `issue_create`, `issue_update`, `issue_set_status`, `issue_assign`, `issue_comment_add` |
+
+工具接受 `MUL-123` 這樣的任務編號，指派對象接受與 CLI 相同的名稱。讀取工具標註為唯讀，寫入工具標註為非破壞性，客戶端可以只對寫入要求確認；沒有工具會刪除資料。把任務指派給 AI 代理會啟動一次執行，和在應用程式裡一樣。
 
 ## 接下來
 

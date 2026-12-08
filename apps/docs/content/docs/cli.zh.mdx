@@ -431,6 +431,7 @@ multica autopilot trigger-update <autopilot-id> <trigger-id> --clear-event-filte
 | `user profile` | 查看或更新当前用户资料 |
 | `auth`、`login`、`setup` | 登录、查看认证状态和初始化连接 |
 | `config` | 查看或修改当前 CLI profile 的本地配置 |
+| `mcp serve` | 通过 stdio 向 Claude Code、Cursor 等 MCP 客户端提供 Multica；见 [MCP server](#mcp-server) |
 | `update`、`version` | 更新 CLI 或查看版本 |
 
 `multica chat` 读取的是**智能体当前正在处理的外部聊天会话**，主要供聊天集成中的智能体使用，不能用来浏览任意工作区对话。
@@ -596,6 +597,7 @@ CLI 配置文件包含可代表你访问 Multica 的令牌。不要提交到仓�
 | `setup` | `cloud`（默认）、`self-host` | 保存服务地址、完成登录并启动守护进程 | `self-host`：`--server-url`、`--app-url`、`--port`、`--frontend-port` |
 | `attachment` | `download <attachment-id>`、`upload <path>` | 下载或上传附件 | `download`：`--output-dir`；`upload`：`--task` |
 | `config` | `show`、`set <key> <value>` | 查看或修改当前 profile 的本地配置 | 优先级：命令行 flag > 环境变量 > `config.json` > 内置默认；设为空串可清除 |
+| `mcp` | `serve` | 通过 stdio 运行 MCP server；见 [MCP server](#mcp-server) | 只使用全局 flag；每个进程服务一个工作区 |
 | `update` | — | 更新 CLI 到最新版本 | |
 | `version` | — | 查看版本信息 | `--output`（`text` 或 `json`） |
 
@@ -604,6 +606,32 @@ CLI 配置文件包含可代表你访问 Multica 的令牌。不要提交到仓�
 如果你的工作大多发生在 Codex、Claude Code 或 Cursor 里，可以直接在那里操作 Multica，不必切回终端。[Multica CLI skill](https://github.com/multica-ai/multica-cli) 会教这些智能体安全地使用本页的命令：读任务和评论线程时少耗 token、通过文件写评论，以及正确处理 mention、状态变更和指派带来的副作用。
 
 它完全通过你已认证的 CLI 运行，本身不授予任何权限，权限仍然只来自你的登录、所选 profile 和工作区。要求 CLI 版本不低于 v0.4.26。该仓库的 README 说明了 Claude Code 插件市场、Codex skill 安装器、Cursor 以及其他任何加载 Markdown 指令的工具的安装方式。
+
+### MCP server [#mcp-server]
+
+`multica mcp serve` 通过 stdio 运行一个 [Model Context Protocol](https://modelcontextprotocol.io) server，让 Claude Code、Cursor、Claude Desktop 等 MCP 客户端以工具的形式直接调用 Multica，不必执行命令。它和其他命令使用同一份登录、profile、服务器地址和工作区，本身不授予任何权限。一个进程只服务一个工作区；要访问多个工作区，用 `--workspace-id` 或 `--profile` 为每个工作区各配置一个 server。
+
+把它注册为 stdio server，命令是 `multica`，参数是 `["mcp", "serve"]`：
+
+```json
+{
+  "mcpServers": {
+    "multica": {
+      "command": "multica",
+      "args": ["mcp", "serve"]
+    }
+  }
+}
+```
+
+在 Claude Code 里：`claude mcp add multica -- multica mcp serve`。
+
+| 类型 | 工具 |
+| --- | --- |
+| 读取 | `issue_list`, `issue_search`, `issue_get`, `issue_comment_list`, `issue_run_list`, `issue_run_messages`, `project_list`, `agent_list`, `member_list` |
+| 写入 | `issue_create`, `issue_update`, `issue_set_status`, `issue_assign`, `issue_comment_add` |
+
+工具接受 `MUL-123` 这样的任务编号，指派对象接受与 CLI 相同的名称。读取工具标注为只读，写入工具标注为非破坏性，客户端可以只对写入要求确认；没有工具会删除数据。把任务指派给智能体会启动一次执行，和在应用里一样。
 
 ## 接下来
 

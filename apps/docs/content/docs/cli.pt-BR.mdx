@@ -431,6 +431,7 @@ multica autopilot trigger-update <autopilot-id> <trigger-id> --clear-event-filte
 | `user profile` | Visualizar ou atualizar o perfil do usuário atual |
 | `auth`, `login`, `setup` | Fazer login, conferir status de autenticação e inicializar uma conexão |
 | `config` | Visualizar ou editar a configuração local do perfil atual da CLI |
+| `mcp serve` | Oferecer o Multica a clientes MCP como Claude Code ou Cursor via stdio; veja [Servidor MCP](#mcp-server) |
 | `update`, `version` | Atualizar a CLI ou imprimir a versão |
 
 `multica chat` lê **a sessão de chat externa que um agente está atendendo no momento**; destina-se principalmente a agentes em integrações de chat, não sendo um comando geral para navegar por conversas arbitrárias do espaço de trabalho.
@@ -604,6 +605,7 @@ Migração da análise em CSV: substitua `--attachment a,b` por `--attachment a 
 | `setup` | `cloud` (padrão), `self-host` | Salvar o endereço do servidor, concluir login e iniciar o daemon | `self-host`: `--server-url`, `--app-url`, `--port`, `--frontend-port` |
 | `attachment` | `download <attachment-id>`, `upload <path>` | Baixar ou enviar anexos | `download`: `--output-dir`; `upload`: `--task` |
 | `config` | `show`, `set <key> <value>` | Ver ou editar a configuração local do perfil atual | Precedência: flags de linha de comando > variáveis de ambiente > `config.json` > padrões internos; defina string vazia para limpar um valor |
+| `mcp` | `serve` | Executar um servidor MCP via stdio; veja [Servidor MCP](#mcp-server) | Apenas flags globais; um espaço de trabalho por processo |
 | `update` | — | Atualizar a CLI para a versão mais recente | |
 | `version` | — | Imprimir informações de versão | `--output` (`text` ou `json`) |
 
@@ -612,6 +614,32 @@ Migração da análise em CSV: substitua `--attachment a,b` por `--attachment a 
 Se a maior parte do seu trabalho já acontece dentro do Codex, Claude Code ou Cursor, você pode operar o Multica de lá em vez de trocar para um terminal. A [skill da CLI do Multica](https://github.com/multica-ai/multica-cli) ensina esses agentes a conduzir os comandos desta página com segurança: lendo tarefas e tópicos de comentários sem desperdiçar tokens, escrevendo comentários por meio de arquivo e lidando com os efeitos colaterais de menções, mudanças de status e atribuições.
 
 Ela executa inteiramente pela sua CLI autenticada e não concede nenhum acesso próprio — as permissões continuam vindo do seu login, do perfil selecionado e do espaço de trabalho. Exige a CLI v0.4.26 ou mais recente. O README do repositório cobre a instalação para o marketplace de plugins do Claude Code, o instalador de skills do Codex, o Cursor e qualquer outra ferramenta que carregue instruções em Markdown.
+
+### Servidor MCP [#mcp-server]
+
+`multica mcp serve` executa um servidor [Model Context Protocol](https://modelcontextprotocol.io) via stdio, para que clientes MCP como Claude Code, Cursor ou Claude Desktop chamem o Multica como ferramentas em vez de executar comandos. Ele usa o mesmo login, perfil, endereço de servidor e espaço de trabalho que os outros comandos e não concede nenhum acesso próprio. Um processo atende um único espaço de trabalho; para acessar vários, configure um servidor por espaço de trabalho com `--workspace-id` ou `--profile`.
+
+Registre-o como servidor stdio com o comando `multica` e os argumentos `["mcp", "serve"]`:
+
+```json
+{
+  "mcpServers": {
+    "multica": {
+      "command": "multica",
+      "args": ["mcp", "serve"]
+    }
+  }
+}
+```
+
+No Claude Code: `claude mcp add multica -- multica mcp serve`.
+
+| Tipo | Ferramentas |
+| --- | --- |
+| Leitura | `issue_list`, `issue_search`, `issue_get`, `issue_comment_list`, `issue_run_list`, `issue_run_messages`, `project_list`, `agent_list`, `member_list` |
+| Escrita | `issue_create`, `issue_update`, `issue_set_status`, `issue_assign`, `issue_comment_add` |
+
+As ferramentas aceitam chaves de tarefa como `MUL-123` e os mesmos nomes de responsável que a CLI. As ferramentas de leitura são anotadas como somente leitura e as de escrita como não destrutivas, então seu cliente pode pedir aprovação só para escritas; nenhuma ferramenta exclui dados. Atribuir uma tarefa a um agente inicia uma execução, como no app.
 
 ## Próximos passos
 
