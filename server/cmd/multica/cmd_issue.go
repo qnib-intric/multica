@@ -1038,26 +1038,9 @@ func runIssueList(cmd *cobra.Command, _ []string) error {
 	}
 
 	issuesRaw, _ := result["issues"].([]any)
-	total, totalOK := result["total"].(float64)
+	total, _ := result["total"].(float64)
 	returned := len(issuesRaw)
-	// total cannot end a walk on its own. The server answers with the row
-	// count it just returned when its count query fails, and a newer backend
-	// may drop the field; either one reports has_more false beside a full page
-	// and truncates the walk in silence. So total is trusted only when it is
-	// larger than this page, which a failed count never is; otherwise the page
-	// decides. The one cost is a first page that fills exactly: it cannot tell
-	// a genuine total from a failed count, so it probes onward and the next
-	// request comes back empty.
-	totalTrusted := totalOK && int(total) > returned
-	hasMore := false
-	switch {
-	case returned == 0:
-		// An empty page ends a walk whatever total says.
-	case totalTrusted:
-		hasMore = offset+returned < int(total)
-	default:
-		hasMore = returned == limit
-	}
+	hasMore, totalTrusted := issueListPageInfo(result, offset, limit)
 
 	output, _ := cmd.Flags().GetString("output")
 	if output == "json" {
@@ -1107,6 +1090,33 @@ func runIssueList(cmd *cobra.Command, _ []string) error {
 		fmt.Fprintln(os.Stderr, line)
 	}
 	return nil
+}
+
+// issueListPageInfo reports whether another page follows an /api/issues
+// response requested with offset and limit, and whether its total is
+// trustworthy.
+//
+// total cannot end a walk on its own. The server answers with the row count it
+// just returned when its count query fails, and a newer backend may drop the
+// field; either one reports has_more false beside a full page and truncates
+// the walk in silence. So total is trusted only when it is larger than this
+// page, which a failed count never is; otherwise the page decides. The one
+// cost is a first page that fills exactly: it cannot tell a genuine total from
+// a failed count, so it probes onward and the next request comes back empty.
+func issueListPageInfo(result map[string]any, offset, limit int) (hasMore, totalTrusted bool) {
+	issuesRaw, _ := result["issues"].([]any)
+	total, totalOK := result["total"].(float64)
+	returned := len(issuesRaw)
+	totalTrusted = totalOK && int(total) > returned
+	switch {
+	case returned == 0:
+		// An empty page ends a walk whatever total says.
+	case totalTrusted:
+		hasMore = offset+returned < int(total)
+	default:
+		hasMore = returned == limit
+	}
+	return hasMore, totalTrusted
 }
 
 // printIssueListTable prints issue rows in the `issue list` table layout.
