@@ -6,39 +6,39 @@
 
 ## 1. Dependency and skeleton
 
-- [ ] 1.1 Check `github.com/modelcontextprotocol/go-sdk` latest v1.x `go` directive against `server/go.mod` (`go 1.26.9`); `go get` it from `server/`, `go mod tidy`
-- [ ] 1.2 Add `server/cmd/multica/cmd_mcp.go`: `mcpCmd` (`mcp`, group additional) with `serve` subcommand; register it (in `main.go` next to the other `AddCommand` calls, plus `GroupID`)
-- [ ] 1.3 `serve` builds the client once via `newAPIClient(cmd)`, routes `slog` to stderr, creates `mcp.NewServer(&mcp.Implementation{Name: "multica", Version: version}, nil)`, runs `mcp.StdioTransport`
-- [ ] 1.4 Test: in-memory transport/pipes, `initialize` + `tools/list` succeed; every stdout line is JSON-RPC (stdout-purity test)
+- [x] 1.1 Check `github.com/modelcontextprotocol/go-sdk` latest v1.x `go` directive against `server/go.mod` (`go 1.26.9`); `go get` it from `server/`, `go mod tidy`
+- [x] 1.2 Add `server/cmd/multica/cmd_mcp.go`: `mcpCmd` (`mcp`, group additional) with `serve` subcommand; register it (in `main.go` next to the other `AddCommand` calls, plus `GroupID`)
+- [x] 1.3 `serve` builds the client once via `newAPIClient(cmd)`, routes `slog` to stderr, creates `mcp.NewServer(&mcp.Implementation{Name: "multica", Version: version}, nil)`, runs `mcp.StdioTransport`
+- [x] 1.4 Test: in-memory transport/pipes, `initialize` + `tools/list` succeed; every stdout line is JSON-RPC (stdout-purity test)
 
 ## 2. Read tools
 
-- [ ] 2.1 `issue_get` (resolveIssueRef + `/api/issues/{id}` + pinned comments; `resolve_properties` input)
-- [ ] 2.2 `issue_list` (filters mirroring `multica issue list` flags that make sense for agents; default limit); extract the request-building part of `runIssueList` into a helper only if needed, keeping CLI tests green
-- [ ] 2.3 `issue_search`
-- [ ] 2.4 `issue_comment_list`
-- [ ] 2.5 `issue_run_list`, `issue_run_messages`
-- [ ] 2.6 `project_list`, `agent_list`, `member_list`
-- [ ] 2.7 httptest-backed tests per tool asserting method, path, query, and returned structure (follow `cmd_project_list_test.go` patterns)
+- [x] 2.1 `issue_get` (resolveIssueRef + `/api/issues/{id}` + pinned comments; `resolve_properties` input)
+- [x] 2.2 `issue_list` (filters mirroring `multica issue list` flags that make sense for agents; default limit); extract the request-building part of `runIssueList` into a helper only if needed, keeping CLI tests green
+- [x] 2.3 `issue_search`
+- [x] 2.4 `issue_comment_list`
+- [x] 2.5 `issue_run_list`, `issue_run_messages`
+- [x] 2.6 `project_list`, `agent_list`, `member_list`
+- [x] 2.7 httptest-backed tests per tool asserting method, path, query, and returned structure (follow `cmd_project_list_test.go` patterns)
 
 ## 3. Write tools
 
-- [ ] 3.1 `issue_create` (title, description, project via `resolveProjectIDForNewWork`, priority, assignee via `resolveAssignee`, parent)
-- [ ] 3.2 `issue_update` (title, description, priority, project, dates)
-- [ ] 3.3 `issue_set_status`, `issue_assign`
-- [ ] 3.4 `issue_comment_add`
-- [ ] 3.5 Tests asserting request bodies match what the equivalent CLI command sends
+- [x] 3.1 `issue_create` (title, description, project via `resolveProjectIDForNewWork`, priority, assignee via `resolveAssignee`, parent)
+- [x] 3.2 `issue_update` (title, description, priority, project, dates)
+- [x] 3.3 `issue_set_status`, `issue_assign`
+- [x] 3.4 `issue_comment_add`
+- [x] 3.5 Tests asserting request bodies match what the equivalent CLI command sends
 
 ## 4. Cross-cutting
 
-- [ ] 4.1 Annotations on every tool (`readOnlyHint`, `destructiveHint: false`, `idempotentHint` where true); test that no tool is missing annotations
-- [ ] 4.2 Error mapping: `HTTPError`/network/resolver errors → `isError: true` with `cli.FormatError(err, false)`; test that the server keeps serving after an error
-- [ ] 4.3 Cancellation: tool contexts derive from the request context; test with a blocking httptest handler
+- [x] 4.1 Annotations on every tool (`readOnlyHint`, `destructiveHint: false`, `idempotentHint` where true); test that no tool is missing annotations
+- [x] 4.2 Error mapping: `HTTPError`/network/resolver errors → `isError: true` with `cli.FormatError(err, false)`; test that the server keeps serving after an error
+- [x] 4.3 Cancellation: tool contexts derive from the request context; test with a blocking httptest handler
 - [ ] 4.4 `go vet ./cmd/multica`, `make test` (or the narrowest Go test run first: `cd server && go test ./cmd/multica -run MCP`)
 
 ## 5. Docs and delivery
 
-- [ ] 5.1 Docs: `rg -n "multica (issue|login)" apps/docs/content/docs` to find the CLI page; add an "MCP server" section with client config examples (stdio command `multica`, args `["mcp","serve"]`), and update every locale sibling
+- [x] 5.1 Docs: `rg -n "multica (issue|login)" apps/docs/content/docs` to find the CLI page; add an "MCP server" section with client config examples (stdio command `multica`, args `["mcp","serve"]`), and update every locale sibling
 - [ ] 5.2 Manual smoke test against a real instance (see HANDOFF.md) with an MCP client: list tools, get an issue, add a comment
 - [ ] 5.3 Fork release (optional): tag on the fork and let `.goreleaser.yml` build binaries
 - [ ] 5.4 Upstream PR per CONTRIBUTING.md template (Problem, Goal, Proposal, Alternatives); re-read the "Public Repository Writing" section of AGENTS.md before pushing

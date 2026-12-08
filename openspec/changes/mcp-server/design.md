@@ -74,6 +74,14 @@ Additive. Ship in a normal CLI release. Rollback = release without the command; 
 
 ## Open Questions
 
-- Q1: Should `issue_get` include pinned comments and resolved properties by default (as `multica issue get` does), or behind input flags? Default proposal: include pinned comments, properties behind `resolve_properties: bool`.
+- Q1 (resolved): `multica issue get` at the pinned version fetches only `/api/issues/{id}`, with no pinned comments. `issue_get` matches it: the issue object, plus `resolve_properties: bool`. Comments come from `issue_comment_list`.
 - Q2: Upstream appetite: open a GitHub discussion/issue before the PR (see HANDOFF.md). The tool set may need trimming or renaming to match maintainers' preferences.
-- Q3: Docs location: extend the existing CLI reference page or add a dedicated "Use Multica from MCP clients" page (plus locale siblings)?
+- Q3 (resolved): an "MCP server" subsection on the existing CLI page (`cli*.mdx`, all seven locales) under "Driving Multica from another coding agent", plus rows in the command overview and reference tables.
+
+## Implementation notes
+
+- Projects resolve by UUID or unique ID prefix (`resolveProjectID`), not by title; the tool schemas say so.
+- Array responses (agents, members, comments, runs, messages) are wrapped in an object (`{"agents": [...]}`) so structured content is always an object for clients that predate array structured content.
+- `issue_list` reuses `issueListPageInfo`, extracted from `runIssueList`, for `has_more`.
+- `issue_run_list` returns `truncated` from the `X-Active-Runs-Truncated` header, which the CLI prints to stderr.
+- Write tools skip the CLI's local-path link guard: it only applies inside daemon-managed agent runs.
