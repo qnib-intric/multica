@@ -47,14 +47,21 @@ workspace, the command exits non-zero before serving and says what is missing.
 
 ### 1. Install a CLI that has the command
 
-`multica mcp serve` ships in CLI builds that include it. Until a release has
-it, build it from a checkout:
+`multica mcp serve` ships in CLI builds that include it. This fork publishes
+them as GitHub releases tagged `vX.Y.Z-mcp.N`
+(`multica-cli-<version>-<os>-<arch>.tar.gz`, `.zip` on Windows, plus
+`checksums.txt`), built by `.github/workflows/fork-cli-release.yml` with
+`.goreleaser.fork.yml`. Or build it from a checkout:
 
 ```sh
 cd server
 go build -o ~/bin/multica ./cmd/multica    # or anywhere on PATH
 multica mcp serve --help
 ```
+
+Do not run `multica update` on such a build, and start a daemon from it with
+`--no-auto-update`: both fetch upstream releases, which replace the binary
+with one that has no `mcp serve`.
 
 ### 2. Sign in
 

@@ -7,6 +7,8 @@ on:
       # tags broadly at the trigger layer, then enforce strict semver below.
       - "v*.*.*"
       - "!v*-dirty*"
+      # Fork-only: -mcp tags are released by fork-cli-release.yml.
+      - "!v*-mcp*"
 
 permissions:
   contents: write

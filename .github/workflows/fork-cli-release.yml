@@ -1,0 +1,45 @@
+# Fork-only: build and publish the multica CLI (with `multica mcp serve`) for
+# tags like v0.14.1-mcp.1. Upstream's release.yml ignores `-mcp` tags, so this
+# is the only workflow that runs for them. See .goreleaser.fork.yml.
+name: Fork CLI release
+
+on:
+  push:
+    tags:
+      - "v*.*.*-mcp*"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fork-cli-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.repository == 'qnib-intric/multica'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: server/go.mod
+          check-latest: true
+          cache-dependency-path: server/go.sum
+
+      - name: Test the MCP server
+        working-directory: server
+        run: go test ./cmd/multica -run 'MCP' -count=1
+
+      - name: Run GoReleaser
+        uses: goreleaser/goreleaser-action@v6
+        with:
+          version: "~> v2"
+          args: release --clean --config .goreleaser.fork.yml
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
